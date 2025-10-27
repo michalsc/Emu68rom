@@ -4,3 +4,15 @@
 [submodule "mailbox.resource"]
 	path = mailbox.resource
 	url = https://github.com/michalsc/mailbox.resource.git
+[submodule "unicam.resource"]
+	path = unicam.resource
+	url = https://github.com/michalsc/unicam.resource.git
+[submodule "68040.library"]
+	path = 68040.library
+	url = https://github.com/michalsc/68040.library.git
+[submodule "brcm-sdhc.device"]
+	path = brcm-sdhc.device
+	url = https://github.com/michalsc/brcm-sdhc.device.git
+[submodule "brcm-emmc.device"]
+	path = brcm-emmc.device
+	url = https://github.com/michalsc/brcm-emmc.device.git
