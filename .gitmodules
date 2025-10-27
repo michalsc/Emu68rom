@@ -16,3 +16,6 @@
 [submodule "brcm-emmc.device"]
 	path = brcm-emmc.device
 	url = https://github.com/michalsc/brcm-emmc.device.git
+[submodule "powerpc.library"]
+	path = powerpc.library
+	url = https://github.com/michalsc/powerpc.library.git
