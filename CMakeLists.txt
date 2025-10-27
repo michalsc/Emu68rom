@@ -30,6 +30,7 @@ add_subdirectory(unicam.resource)
 add_subdirectory(68040.library)
 add_subdirectory(brcm-sdhc.device)
 add_subdirectory(brcm-emmc.device)
+add_subdirectory(powerpc.library)
 
 add_custom_command(
     TARGET Emu68rom POST_BUILD
@@ -67,6 +68,12 @@ add_custom_command(
     WORKING_DIRECTORY $<TARGET_FILE_DIR:brcm-sdhc.device>
 )
 
+add_custom_command(
+    TARGET Emu68rom POST_BUILD
+    COMMAND ${XXD} -i powerpc.library > "${CMAKE_CURRENT_BINARY_DIR}/powerpc.library.h"
+    WORKING_DIRECTORY $<TARGET_FILE_DIR:powerpc.library>
+)
+
 add_dependencies(Emu68rom 
     devicetree.resource 
     mailbox.resource
@@ -74,6 +81,7 @@ add_dependencies(Emu68rom
     68040.library
     brcm-sdhc.device
     brcm-emmc.device
+    powerpc.library
 )
 
 set_target_properties(Emu68rom PROPERTIES LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ldscript.lds)
