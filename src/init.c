@@ -57,7 +57,7 @@ APTR Init(struct ExecBase *SysBase asm("a6"))
     ROMBase = binding.cb_ConfigDev->cd_BoardAddr;
 
     /* Scan all Resident structures in this ROM */
-    bug("[Emu68] Searching for modules in ROM at %08lx\n", (LONG)ROMBase);
+    bug("[Emu68] Searching for modules in ROM at %08lx\n", (LONG)ROMBase + 0x1000);
 
     for (UBYTE *addr = ROMBase + 0x1000; addr <= (UBYTE*)(ROMBase + 0x800000); addr+=2)
     {
@@ -67,8 +67,9 @@ APTR Init(struct ExecBase *SysBase asm("a6"))
             // Resident structure has to point to itself, if not, it's not a resident
             struct Resident *r = (struct Resident *)addr;
 
-            if (r->rt_MatchTag != r)
+            if (r->rt_MatchTag != r) {
                 continue;
+            }
 
             m = AllocMem(sizeof(struct Module), MEMF_CLEAR);
             m->m_Node.ln_Pri = r->rt_Pri;
