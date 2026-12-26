@@ -5,21 +5,44 @@
 #include <exec/nodes.h>
 #include <exec/resident.h>
 
+#include <common/compiler.h>
+
 #include <proto/exec.h>
 #include <proto/expansion.h>
 
 extern const char deviceName[];
 extern const char deviceIdString[];
 
-static inline void putch(UBYTE data asm("d0"), APTR ignore asm("a3"))
+struct PutCharData {
+    int position;
+    char buffer[256];
+};
+
+static void putch(REGARG(UBYTE data, "d0"), REGARG(struct PutCharData* chdata, "a3"))
 {
-    *(UBYTE*)0xdeadbeef = data;
+    chdata->buffer[chdata->position++] = data;
+    /*
+        Emu68 prints the string up to its NUL. A full buffer is handed over one
+        byte early and terminated, otherwise the output ran past the buffer into
+        whatever followed it on the stack (garbage every 256 characters).
+    */
+    if (data == 0 || chdata->position == sizeof(chdata->buffer) - 1) {
+        chdata->buffer[chdata->position] = 0;
+        *(char**)0xbfff04 = chdata->buffer;
+        chdata->position = 0;
+    }
+
+#if USE_RAWPUTCHAR
+    asm volatile("move.l 4.w, a6; jsr -516(a6)"::"d"(data):"a6");
+#endif
 }
 
-void kprintf(const char * msg asm("a0"), void * args asm("a1")) 
+void kprintf(REGARG(const char * msg, "a0"), REGARG(void * args, "a1")) 
 {
     struct ExecBase *SysBase = *(struct ExecBase **)4UL;
-    RawDoFmt(msg, args, (APTR)putch, NULL);
+    struct PutCharData data;
+    data.position = 0;
+    RawDoFmt(msg, args, (APTR)putch, (APTR)&data);
 }
 
 #define bug(string, ...) \
@@ -30,7 +53,7 @@ struct Module {
     struct Resident *m_Resident;
 };
 
-APTR Init(struct ExecBase *SysBase asm("a6"))
+APTR Init(REGARG(struct ExecBase *SysBase, "a6"))
 {
     struct DeviceTreeBase *DeviceTreeBase = NULL;
     struct ExpansionBase *ExpansionBase = NULL;
@@ -41,6 +64,7 @@ APTR Init(struct ExecBase *SysBase asm("a6"))
     struct Module *m;
     APTR retVal;
     ULONG foundCount = 0;
+    ULONG total_length = 0;
 
     struct List modules;
 
@@ -56,10 +80,12 @@ APTR Init(struct ExecBase *SysBase asm("a6"))
     ConfigDev = binding.cb_ConfigDev;
     ROMBase = binding.cb_ConfigDev->cd_BoardAddr;
 
-    /* Scan all Resident structures in this ROM */
-    bug("[Emu68] Searching for modules in ROM at %08lx\n", (LONG)ROMBase + 0x1000);
+    total_length = *(ULONG*)((ULONG)ROMBase + 0x1000);
 
-    for (UBYTE *addr = ROMBase + 0x1000; addr <= (UBYTE*)(ROMBase + 0x800000); addr+=2)
+    /* Scan all Resident structures in this ROM */
+    bug("[Emu68] Searching for modules in ROM at %08lx..%08lx\n", (LONG)ROMBase + 0x1000, (LONG)ROMBase + total_length + 0x1000);
+
+    for (UBYTE *addr = ROMBase + 0x1004; addr <= (UBYTE*)(ROMBase + total_length + 0x1000); addr+=2)
     {
         // If matchword (ILLEGAL opcode) is at given address, assume a match
         if (*(UWORD*)addr == RTC_MATCHWORD)

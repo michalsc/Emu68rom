@@ -18,6 +18,8 @@
 #include <libraries/configregs.h>
 #include <libraries/configvars.h>
 
+#include <common/compiler.h>
+
 #include <proto/exec.h>
 #include <stdint.h>
 
@@ -59,7 +61,7 @@ const APTR patchListROM[] = {
     (APTR)-1
 };
 
-int DiagPoint(APTR boardBase asm("a0"), struct DiagArea *diagCopy asm("a2"), struct ConfigDev *configDev asm("a3"), struct ExecBase *SysBase asm("a6"))
+int DiagPoint(REGARG(APTR boardBase, "a0"), REGARG(struct DiagArea *diagCopy, "a2"), REGARG(struct ConfigDev *configDev, "a3"), REGARG(struct ExecBase *SysBase, "a6"))
 {
     const APTR *patch = &patchListRAM[0];
     ULONG offset = (ULONG)&diag_offset;
@@ -88,6 +90,6 @@ void BootPoint()
 {
     struct ExecBase *SysBase = *(struct ExecBase**)4UL;
     struct Resident *DosResident = FindResident("dos.library");
-    void (*InitFunc)(struct Resident * asm("a0"), struct ExecBase * asm("a6")) = DosResident->rt_Init;
+    void (*InitFunc)(REGARG(struct Resident *, "a0"), REGARG(struct ExecBase *, "a6")) = DosResident->rt_Init;
     InitFunc(DosResident, SysBase);
 }
